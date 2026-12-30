@@ -1,0 +1,110 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Для тебя</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font:15px monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#m{position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top));text-align:center;font-size:18px}
+#c{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:7.5em;line-height:1.5;margin:0;padding:10px 12px;background:#0d1220;border:1px solid #263049;border-radius:10px;color:#9fd6a8;overflow:hidden;font:12px/1.5 monospace}
+#c{height:11em;padding:0;background:#10141f;color:#c9d1e0;font:10.5px/1.55 monospace}
+#c b{display:block;font-weight:400;padding:4px 10px;background:#1a1f2e;color:#8b93a7}#c b i{font-style:normal;letter-spacing:3px}
+#c div{white-space:pre;padding:0 8px}#c u{text-decoration:none;color:#555e75;display:inline-block;width:2.4em}
+#c em{font-style:normal;color:#ff7aa8}#c s{text-decoration:none;color:#9fd6a8}
+</style></head><body><canvas></canvas><div id="m"></div><pre id="c"></pre>
+<script>
+if(!new URLSearchParams(location.search).get('s')){
+ document.body.innerHTML='<div style="position:fixed;inset:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;align-content:start"></div>';
+ for(const [s,n] of [['bouquet','Букет'],['heart','Сердце'],['butterfly','Бабочка']]){
+  const a=document.createElement('a');a.href='?s='+s+'&m='+encodeURIComponent('это тебе');
+  a.style.cssText='color:#fff;text-decoration:none;text-align:center';
+  a.innerHTML='<iframe src="?s='+s+'&preview=1" style="width:100%;height:240px;border:1px solid #2a2233;border-radius:14px;pointer-events:none"></iframe>'+n;
+  document.body.firstChild.append(a);
+ }
+ throw 0;
+}
+if(new URLSearchParams(location.search).get('preview'))document.head.insertAdjacentHTML('beforeend','<style>#m,#c{display:none}</style>');
+</script>
+<script>
+const q=new URLSearchParams(location.search),shape=q.get('s')||'bouquet',msg=(q.get('m')||'ты лучшее что у меня есть').slice(0,200);
+document.getElementById('m').textContent=msg;
+window.Telegram?.WebApp?.expand();
+const L=[...msg.toUpperCase().replace(/\s/g,'')];if(!L.length)L.push('♥');
+const P=[],R=Math.random,T=Math.PI*2;
+const add=(x,y,z,c,o=0)=>P.push({x,y,z,c,o,l:L[P.length%L.length],sx:(R()-.5)*3,sy:(R()-.5)*3,sz:(R()-.5)*3,d:R()});
+function lily(cx,cy,cz,size,turn,tint){
+ const tx=cx*.9,tz=cz*.9;               // цветок наклонён от центра букета
+ const put=(x,y,z,c)=>add(cx+x-y*tx,cy+y+x*tx+z*tz,cz+z-y*tz,c,1);
+ for(let p=0;p<6;p++){
+  const a=turn+p*T/6,ca=Math.cos(a),sa=Math.sin(a),len=size*(p%2?1:.85);
+  for(let i=0;i<170;i++){
+   const u=Math.sqrt(R()),v=R()*2-1,w=v*len*.3*Math.pow(Math.sin(Math.PI*Math.min(u,.97)),.8);
+   const r=len*u,h=-len*(.95*u-.75*u*u*u)+Math.abs(v)*len*.08;
+   const c=u<.22?'#ffd36a':Math.abs(v)<.12?tint[2]:Math.abs(v)>.8||u>.85?tint[0]:tint[1];
+   put(r*ca-w*sa,h,r*sa+w*ca,c);
+  }
+ }
+ for(let k=0;k<6;k++){const a=turn+k*T/6+.5;for(let i=1;i<=9;i++){const t=i/9;
+  put(Math.cos(a)*size*.28*t,-size*.75*t,Math.sin(a)*size*.28*t,i>7?'#ff9a3c':'#d9e8a0')}}
+}
+if(shape==='heart'){
+ for(let i=0;i<2600;i++){const t=R()*T,k=Math.sqrt(R())*.9+.1;
+  add(k*Math.pow(Math.sin(t),3),-k*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16,(R()-.5)*.5*(1.1-k),k>.85?'#ffd1dc':'#ff4f7b')}
+}else if(shape==='butterfly'){
+ for(let i=0;i<2600;i++){const t=R()*T,r=(Math.exp(Math.cos(t))-2*Math.cos(4*t))/3.6,k=Math.sqrt(R()),x=Math.sin(t)*r*k;
+  add(x,-Math.cos(t)*r*k,Math.abs(x)*.5,k>.75?'#ff8ad8':'#7fb8ff')}
+}else{
+ const pink=['#ffe9f1','#ffb3cc','#e8558c'],white=['#ffffff','#f3e6ee','#f29ab8'],peach=['#fff0e0','#ffc49a','#ef7d4e'];
+ const heads=[[0,-.78,0,pink],[-.48,-.58,.18,white],[.48,-.6,.1,peach],[-.22,-.5,-.42,peach],[.27,-.52,-.38,white],[.02,-.36,.45,pink],[-.55,-.3,-.18,pink],[.56,-.28,-.12,white]];
+ heads.forEach(([x,y,z,c],n)=>{
+  lily(x,y,z,.36,n*1.3,c);
+  for(let i=0;i<150;i++){const k=R(),b=Math.sin(k*Math.PI)*.06;
+   add(x*k*k+(R()-.5)*.035+b*x,.72+(y-.72)*k,z*k*k+(R()-.5)*.035+b*z,R()<.5?'#4fae5c':'#86d98c')}
+  for(let i=0;i<22;i++){add(x*(R()*.12),.72+R()*.35,z*R()*.12+(R()-.5)*.08,'#3d8f4b')}
+ });
+ for(let n=0;n<7;n++){const a=n*T/7;for(let i=0;i<130;i++){const u=R(),v=(R()*2-1)*.075*Math.sin(Math.PI*u),r=.72*u;
+  add(Math.cos(a)*r-Math.sin(a)*v,.35-.7*u+.35*u*u,Math.sin(a)*r+Math.cos(a)*v,Math.abs(v)<.012?'#a8e6a0':'#3f9a50')}}
+}
+const cv=document.querySelector('canvas'),g=cv.getContext('2d');let W,H,a=0,drag;const start=performance.now();
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+addEventListener('pointerdown',e=>drag=e.clientX);
+addEventListener('pointermove',e=>{if(drag!=null){a+=(e.clientX-drag)/100;drag=e.clientX}});
+addEventListener('pointerup',()=>drag=null);
+const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+const dust=Array.from({length:110},()=>[R(),R(),R()]);
+function draw(now){
+ const t=(now-start)/1000,c=t%14;
+ g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);
+ g.font=Math.max(4,Math.min(7,W/62))+'px monospace';
+ for(const [x,y,s] of dust){g.globalAlpha=.15+.35*s;g.fillStyle='#fff';g.fillText(L[s*L.length|0],x*W,(y*H+t*(8+14*s))%H)}
+ const turn=a+(shape==='bouquet'?t*.45:Math.sin(t*.7)*.6),ca=Math.cos(turn),sa=Math.sin(turn),S=Math.min(W*.47,H*.3);
+ const scatter=ease((c-10.5)/1.5)*(1-ease((c-12.2)/1.8));
+ for(const p of P){
+  // сначала растёт снизу, потом раскрывается, в конце цикла рассыпается
+  const born=ease((t-(.9-p.y)*1.3-p.d*.5)*1.5);if(!born)continue;
+  const f=Math.max(1-born,scatter);
+  let x=p.x,y=p.y,z=p.z;
+  if(p.o){const b=.55+.45*ease((t-2.5)/2);x*=b+(1-b)*.6;z*=b+(1-b)*.6}
+  x+=(p.sx-x)*f;y+=(p.sy-y)*f;z+=(p.sz-z)*f;
+  const X=x*ca-z*sa,Z=x*sa+z*ca,k=3/(3+Z);
+  g.globalAlpha=Math.max(.3,Math.min(1,.8-Z*.45))*(.3+.7*born);g.fillStyle=p.c;
+  g.fillText(p.l,W/2+X*S*k,H*.44+y*S*k);
+ }
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+const code=[`const wish = ${JSON.stringify(msg.slice(0,28))};`,`const letters = [...wish.toUpperCase()];`,`const camera = { distance: 3, speed: 0.45 };`,``,
+`function openPetal(point, t) {`,`  const bloom = smoothstep(2.5, 4.5, t);`,`  return mix(point.bud, point.open, bloom);`,`}`,``,
+`function drawLily(time) {`,`  const angle = time * camera.speed;`,`  for (const point of bouquet.points) {`,`    const bud = openPetal(point, time);`,`    const pos = rotateY(bud, angle);`,`    const screen = project(pos, camera);`,`    drawGlyph(point.letter, screen);`,`  }`,`}`,``,
+`function scatter(point, t) {`,`  const delay = 1.6 * point.seed;`,`  const fade = smoothstep(delay, delay + 1.5, t);`,`  return point.pos.add(point.wind.scale(fade));`,`}`,``,`requestAnimationFrame(drawLily);`];
+const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const color=x=>esc(x).replace(/("[^"]*")|\b(const|function|for|of|return)\b/g,(m,str)=>str?'<s>'+str+'</s>':'<em>'+m+'</em>');
+const el=document.getElementById('c');let ln=0,ch=0;
+setInterval(()=>{
+ ch+=2;if(ch>code[ln%code.length].length){ln++;ch=0}
+ let h='<b><i><em>●</em>●<s>●</s></i> lilies_gift.js</b>';
+ for(let n=Math.max(0,ln-6);n<=ln;n++){const line=code[n%code.length];h+='<div><u>'+(n%code.length+1)+'</u>'+(n<ln?color(line):esc(line.slice(0,ch))+'▌')+'</div>'}
+ el.innerHTML=h;
+},40);
+</script></body></html>
