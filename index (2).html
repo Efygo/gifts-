@@ -1,0 +1,70 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Для тебя</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font:15px monospace}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#m{position:fixed;left:16px;right:16px;top:calc(16px + env(safe-area-inset-top));text-align:center;font-size:18px}
+#c{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:7.5em;line-height:1.5;margin:0;padding:10px 12px;background:#0d1220;border:1px solid #263049;border-radius:10px;color:#9fd6a8;overflow:hidden;font:12px/1.5 monospace}
+</style></head><body><canvas></canvas><div id="m"></div><pre id="c"></pre>
+<script>
+if(!new URLSearchParams(location.search).get('s')){
+ document.body.innerHTML='<div style="position:fixed;inset:0;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;align-content:start"></div>';
+ for(const [s,n] of [['bouquet','Букет'],['heart','Сердце'],['butterfly','Бабочка']]){
+  const a=document.createElement('a');a.href='?s='+s+'&m='+encodeURIComponent('это тебе');
+  a.style.cssText='color:#fff;text-decoration:none;text-align:center';
+  a.innerHTML='<iframe src="?s='+s+'&preview=1" style="width:100%;height:240px;border:1px solid #2a2233;border-radius:14px;pointer-events:none"></iframe>'+n;
+  document.body.firstChild.append(a);
+ }
+ throw 0;
+}
+if(new URLSearchParams(location.search).get('preview'))document.head.insertAdjacentHTML('beforeend','<style>#m,#c{display:none}</style>');
+</script>
+<script>
+const q=new URLSearchParams(location.search),shape=q.get('s')||'bouquet',msg=(q.get('m')||'ты лучшее что у меня есть').slice(0,200);
+document.getElementById('m').textContent=msg;
+window.Telegram?.WebApp?.expand();
+const L=[...msg.toUpperCase().replace(/\s/g,'')];if(!L.length)L.push('♥');
+const P=[],R=Math.random,T=Math.PI*2;
+const add=(x,y,z,c)=>P.push({x,y,z,c,l:L[P.length%L.length],sx:(R()-.5)*3,sy:(R()-.5)*3,sz:(R()-.5)*3});
+if(shape==='heart'){
+ for(let i=0;i<1400;i++){const t=R()*T,k=Math.sqrt(R())*.9+.1;
+  add(k*Math.pow(Math.sin(t),3),-k*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16,(R()-.5)*.5*(1.1-k),'#ff4f7b')}
+}else if(shape==='butterfly'){
+ for(let i=0;i<1400;i++){const t=R()*T,r=(Math.exp(Math.cos(t))-2*Math.cos(4*t))/3.6,k=Math.sqrt(R()),x=Math.sin(t)*r*k;
+  add(x,-Math.cos(t)*r*k,Math.abs(x)*.6,k>.75?'#ff8ad8':'#7fb8ff')}
+}else{
+ [[0,-.75,0],[-.5,-.55,.15],[.5,-.55,.15],[-.25,-.4,-.4],[.3,-.45,-.35],[0,-.4,.45],[-.6,-.25,-.15],[.6,-.25,-.1]].forEach(([cx,cy,cz],n)=>{
+  const col=['#ff5c8a','#ffd1dc','#ff9f6e'][n%3];
+  for(let i=0;i<170;i++){const t=R()*T,u=Math.sqrt(R()),r=.27*u*(.7+.3*Math.abs(Math.cos(3*t)));
+   add(cx+r*Math.cos(t),cy-.16*u*u+.08,cz+r*Math.sin(t),col)}
+  for(let i=0;i<45;i++){const k=R();add(cx*(1-k),cy+(.85-cy)*k,cz*(1-k),'#5fbf6a')}
+ });
+}
+const cv=document.querySelector('canvas'),g=cv.getContext('2d');let W,H,a=0,start=performance.now(),drag;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+addEventListener('pointerdown',e=>drag=e.clientX);
+addEventListener('pointermove',e=>{if(drag!=null){a+=(e.clientX-drag)/100;drag=e.clientX}});
+addEventListener('pointerup',()=>drag=null);
+const ease=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)};
+function draw(now){
+ const t=(now-start)/1000,c=t%11;
+ const f=t<3?1-ease(t/3):ease((c-7)/1.5)*(1-ease((c-9.3)/1.7));
+ g.fillStyle='#000';g.fillRect(0,0,W,H);
+ a+=.008;const ca=Math.cos(a),sa=Math.sin(a),S=Math.min(W*.42,H*.3);
+ g.font='bold 10px monospace';
+ for(const p of P){
+  const x=p.x+(p.sx-p.x)*f,y=p.y+(p.sy-p.y)*f,z=p.z+(p.sz-p.z)*f;
+  const X=x*ca-z*sa,Z=x*sa+z*ca,k=3/(3+Z);
+  g.globalAlpha=Math.max(.25,Math.min(1,.75-Z*.4));g.fillStyle=p.c;
+  g.fillText(p.l,W/2+X*S*k,H*.43+y*S*k);
+ }
+ g.globalAlpha=1;requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+const code=`const gift = new Gift("${shape}");\ngift.message = ${JSON.stringify(msg)};\nfor (const letter of gift.message) {\n  drawGlyph(letter, screen, ink);\n}\nfunction bloom(point, t) {\n  return rotate(point, t * 0.5);\n}\ngift.send({ with: "love" });\n`;
+let i=0;const el=document.getElementById('c');
+setInterval(()=>{i=(i+1)%code.length;el.textContent=code.slice(0,i).split('\n').slice(-5).join('\n')+'▌'},45);
+</script></body></html>
